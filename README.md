@@ -4,19 +4,47 @@ A browser-based crystal chess experience with live **Stockfish 18** analysis, di
 
 ![Brilliant Chess Engine](docs/brilliant-chess-engine-cover.png)
 
-## Play locally
+## How to run on your laptop
+
+This game does **not** run from GitHub’s file viewer. Download it to your computer, host it locally, then play.
+
+### 1. Download
+
+```bash
+git clone https://github.com/urrra39/brilliant-chess-engine.git
+cd brilliant-chess-engine
+```
+
+Or download the ZIP from GitHub (**Code → Download ZIP**), extract it, and open the folder on your laptop.
+
+### 2. Install [Node.js](https://nodejs.org/) (LTS)
+
+You need Node.js 20+ on your machine.
+
+### 3. Install dependencies
 
 ```bash
 npm install
+```
+
+### 4. Host and play
+
+**Development (live reload):**
+
+```bash
 npm run dev
 ```
 
-Production build:
+**Production build (recommended):**
 
 ```bash
 npm run build
 npm run preview
 ```
+
+After the server starts, use the local address shown in your terminal (your laptop hosts the game — nothing is deployed online for you automatically).
+
+**Requirements:** run these commands on your own laptop. The chess engine (Stockfish WASM) needs a local web server; opening `index.html` directly from the folder will not work.
 
 ## Features
 
