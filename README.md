@@ -2,7 +2,7 @@
 
 A browser-based crystal chess experience with live **Stockfish 18** analysis, diamond-themed visuals, and smooth two-player local play.
 
-![Brilliant Chess Engine](public/generated-assets/diamond_velvet_backdrop.webp)
+![Brilliant Chess Engine](docs/brilliant-chess-engine-cover.png)
 
 ## Play locally
 
@@ -10,8 +10,6 @@ A browser-based crystal chess experience with live **Stockfish 18** analysis, di
 npm install
 npm run dev
 ```
-
-Open **http://localhost:5173** in your browser.
 
 Production build:
 
@@ -59,4 +57,4 @@ MIT — see [LICENSE](LICENSE).
 
 ## Author
 
-**Fayzulloh** ([@urrra39](https://github.com/urrra39))
+**Sardorbek** ([@urrra39](https://github.com/urrra39))
