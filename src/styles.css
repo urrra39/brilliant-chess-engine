@@ -1,0 +1,237 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #101820;
+  color: #f8fbff;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+canvas,
+.game-surface {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diamond-chess-shell {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 760px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #081018;
+  isolation: isolate;
+}
+
+.diamond-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.top-hud,
+.bottom-bar,
+.start-overlay {
+  position: absolute;
+  left: clamp(10px, 3vw, 22px);
+  right: clamp(10px, 3vw, 22px);
+  z-index: 2;
+}
+
+.top-hud {
+  top: auto;
+  bottom: clamp(12px, 2.2vh, 18px);
+  left: auto;
+  width: min(220px, 44%);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  align-items: stretch;
+}
+
+.top-hud .side-card {
+  display: none;
+}
+
+.side-card,
+.status-card {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid rgba(255, 218, 126, 0.62);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(10, 18, 22, 0.74), rgba(5, 10, 13, 0.54));
+  box-shadow: inset 0 0 14px rgba(124, 211, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(5px);
+}
+
+.side-card {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+}
+
+.status-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 52px;
+  padding: 0.34rem 0.48rem;
+  text-align: center;
+}
+
+.side-card strong,
+.status-card strong {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #ffe28d;
+  font-size: clamp(0.58rem, 1.7vw, 0.78rem);
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.side-card small,
+.status-card small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #c9efff;
+  font-size: clamp(0.52rem, 1.35vw, 0.68rem);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gem-dot {
+  flex: 0 0 auto;
+  width: clamp(18px, 5vw, 32px);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  box-shadow: 0 0 16px rgba(174, 232, 255, 0.6);
+}
+
+.white-dot {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #d8f7ff 42%, #8fa5b7 70%, #fff4bd);
+}
+
+.black-dot {
+  background: radial-gradient(circle at 35% 30%, #b9d6e9, #273749 42%, #06090e 72%, #c5a95e);
+}
+
+.bottom-bar {
+  bottom: clamp(10px, 2.2vh, 18px);
+  right: auto;
+  width: min(184px, 45%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1.4vw, 8px);
+}
+
+.bottom-bar button,
+.start-prompt button {
+  min-height: 44px;
+  border: 1px solid rgba(255, 224, 148, 0.72);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(19, 30, 34, 0.78), rgba(5, 12, 15, 0.76));
+  box-shadow: inset 0 0 14px rgba(255, 230, 161, 0.1), 0 8px 18px rgba(0, 0, 0, 0.28);
+  color: #ffe7a5;
+  cursor: pointer;
+  font: 800 clamp(0.58rem, 1.8vw, 0.74rem) / 1 ui-sans-serif, system-ui;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.bottom-bar button:disabled,
+.start-prompt button:disabled {
+  cursor: default;
+  filter: grayscale(0.45);
+  opacity: 0.5;
+}
+
+.bottom-bar button:active,
+.start-prompt button:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.start-overlay {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(circle at 50% 48%, rgba(5, 10, 18, 0.04), rgba(2, 5, 9, 0.22) 70%);
+}
+
+.start-prompt {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  max-width: min(286px, 74%);
+  padding: 0.58rem 0.75rem 0.68rem;
+  border: 1px solid rgba(255, 224, 148, 0.76);
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(8, 13, 22, 0.72), rgba(4, 8, 14, 0.5));
+  box-shadow: inset 0 0 20px rgba(124, 211, 255, 0.1), 0 10px 28px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.start-prompt .prompt-kicker,
+.start-prompt span:last-of-type {
+  color: #c9efff;
+  font-size: clamp(0.64rem, 1.9vw, 0.78rem);
+}
+
+.start-prompt strong {
+  color: #ffe28d;
+  font-size: clamp(0.92rem, 3.4vw, 1.25rem);
+  line-height: 1.08;
+}

@@ -1,0 +1,26 @@
+{
+  "name": "brilliant-chess-engine",
+  "version": "1.0.0",
+  "description": "A crystal-themed two-player chess game with Stockfish 18 best-move analysis.",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "author": "Fayzulloh",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/urrra39/brilliant-chess-engine.git"
+  },
+  "homepage": "https://github.com/urrra39/brilliant-chess-engine#readme",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.12"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^18.0.8"
+  }
+}

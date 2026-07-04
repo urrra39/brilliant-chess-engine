@@ -1,0 +1,125 @@
+{
+  "image": "/generated-assets/black_diamond_chess_pieces-transparent.webp",
+  "grid": {
+    "cols": 3,
+    "rows": 2,
+    "frameWidth": 320,
+    "frameHeight": 320
+  },
+  "frames": [
+    {
+      "name": "king",
+      "source": {
+        "x": 56,
+        "y": 56,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 164,
+        "y": 21,
+        "w": 163,
+        "h": 387
+      },
+      "anchor": {
+        "x": 246,
+        "y": 407
+      }
+    },
+    {
+      "name": "queen",
+      "source": {
+        "x": 440,
+        "y": 56,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 519,
+        "y": 53,
+        "w": 162,
+        "h": 354
+      },
+      "anchor": {
+        "x": 600,
+        "y": 406
+      }
+    },
+    {
+      "name": "rook",
+      "source": {
+        "x": 824,
+        "y": 56,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 874,
+        "y": 107,
+        "w": 163,
+        "h": 298
+      },
+      "anchor": {
+        "x": 956,
+        "y": 404
+      }
+    },
+    {
+      "name": "bishop",
+      "source": {
+        "x": 56,
+        "y": 440,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 164,
+        "y": 480,
+        "w": 163,
+        "h": 304
+      },
+      "anchor": {
+        "x": 246,
+        "y": 783
+      }
+    },
+    {
+      "name": "knight",
+      "source": {
+        "x": 440,
+        "y": 440,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 513,
+        "y": 457,
+        "w": 174,
+        "h": 325
+      },
+      "anchor": {
+        "x": 600,
+        "y": 781
+      }
+    },
+    {
+      "name": "pawn",
+      "source": {
+        "x": 824,
+        "y": 440,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 874,
+        "y": 524,
+        "w": 163,
+        "h": 260
+      },
+      "anchor": {
+        "x": 956,
+        "y": 783
+      }
+    }
+  ]
+}

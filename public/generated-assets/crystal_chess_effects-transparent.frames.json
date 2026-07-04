@@ -1,0 +1,87 @@
+{
+  "image": "/generated-assets/crystal_chess_effects-transparent.webp",
+  "grid": {
+    "cols": 2,
+    "rows": 2,
+    "frameWidth": 320,
+    "frameHeight": 320
+  },
+  "frames": [
+    {
+      "name": "legal_glint",
+      "source": {
+        "x": 56,
+        "y": 56,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 29,
+        "y": 25,
+        "w": 335,
+        "h": 358
+      },
+      "anchor": {
+        "x": 197,
+        "y": 382
+      }
+    },
+    {
+      "name": "select_halo",
+      "source": {
+        "x": 440,
+        "y": 56,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 448,
+        "y": 46,
+        "w": 326,
+        "h": 328
+      },
+      "anchor": {
+        "x": 611,
+        "y": 373
+      }
+    },
+    {
+      "name": "capture_burst",
+      "source": {
+        "x": 56,
+        "y": 440,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 40,
+        "y": 436,
+        "w": 340,
+        "h": 339
+      },
+      "anchor": {
+        "x": 210,
+        "y": 774
+      }
+    },
+    {
+      "name": "check_aura",
+      "source": {
+        "x": 440,
+        "y": 440,
+        "w": 320,
+        "h": 320
+      },
+      "content": {
+        "x": 458,
+        "y": 449,
+        "w": 314,
+        "h": 337
+      },
+      "anchor": {
+        "x": 615,
+        "y": 785
+      }
+    }
+  ]
+}
