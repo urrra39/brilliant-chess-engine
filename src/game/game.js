@@ -69,6 +69,12 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     frames: {},
     layout: { width: 0, height: 0, boardX: 0, boardY: 0, boardSize: 0, cell: 0 },
     particles: [],
+    animations: [],
+    ripples: [],
+    selectedAt: 0,
+    startedAt: 0,
+    adviceAt: 0,
+    victoryAt: 0,
   };
 
   let engine = null;
@@ -120,6 +126,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
       ctx = canvas.getContext("2d");
       Object.assign(ui, {
         status: shell.querySelector('[data-role="status"]'),
+        statusCard: shell.querySelector(".status-card"),
         substatus: shell.querySelector('[data-role="substatus"]'),
         overlay: shell.querySelector('[data-role="startOverlay"]'),
         startButton: shell.querySelector('[data-role="startButton"]'),
@@ -273,7 +280,8 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
   function startFromOverlay() {
     if (!game.loaded || game.started || game.loadError) return;
     game.started = true;
-    ui.overlay.hidden = true;
+    game.startedAt = performance.now();
+    closeOverlay();
     game.message = "White to move";
     game.subMessage = "Best move appears in cyan";
     pulseHaptic(20);
@@ -284,6 +292,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
   function resetGame() {
     game.chess = new Chess();
     game.started = true;
+    game.startedAt = performance.now();
     game.gameOver = false;
     game.submitted = false;
     game.adviceThinking = false;
@@ -293,14 +302,28 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     game.adviceText = "Best move loading…";
     game.lastMove = null;
     game.resultText = "";
+    game.animations = [];
+    game.ripples = [];
+    game.particles = [];
+    game.victoryAt = 0;
+    ui.statusCard?.classList.remove("victory");
     game.message = "White to move";
     game.subMessage = "Fresh local two-player board";
-    ui.overlay.hidden = true;
+    closeOverlay();
     requestSerial += 1;
     engine?.stop();
     updateUi();
     scheduleAdvice();
     pulseHaptic(15);
+  }
+
+  function closeOverlay() {
+    if (ui.overlay.hidden) return;
+    ui.overlay.classList.add("closing");
+    window.setTimeout(() => {
+      ui.overlay.hidden = true;
+      ui.overlay.classList.remove("closing");
+    }, 260);
   }
 
   function onPointerDown(event) {
@@ -361,6 +384,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
 
   function selectSquare(square) {
     game.selected = square;
+    game.selectedAt = performance.now();
     game.legalMoves = game.chess.moves({ square, verbose: true });
     game.message = `${colorName(game.chess.turn())}: ${square.toUpperCase()} selected`;
     game.subMessage = `${game.legalMoves.length} legal move${game.legalMoves.length === 1 ? "" : "s"}`;
@@ -402,8 +426,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     game.legalMoves = [];
     game.adviceMove = null;
     game.lastMove = { from: move.from, to: move.to, at: performance.now(), color: move.color };
-    if (move.captured) burstAt(move.to, move.color === "w" ? "#ffe59a" : "#7be8ff");
-    if (move.san.includes("+")) burstAt(move.to, "#ff7b8a");
+    queueMoveAnimations(move);
     game.message = `${colorName(move.color)} played ${move.san}`;
     game.subMessage = `${colorName(game.chess.turn())} to move · ${materialText()}`;
     pulseHaptic(move.captured ? 35 : 12);
@@ -429,6 +452,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
       if (!bestMove || bestMove === "(none)" || game.gameOver) return;
       const advice = moveToAdvice(bestMove);
       game.adviceMove = advice;
+      game.adviceAt = performance.now();
       game.adviceText = advice ? `Best for ${colorName(advice.color)}: ${advice.from.toUpperCase()}→${advice.to.toUpperCase()}${advice.san ? ` (${advice.san})` : ""}` : "No legal best move";
       game.message = `${colorName(game.chess.turn())} to move`;
       game.subMessage = game.adviceText;
@@ -462,6 +486,10 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     game.legalMoves = [];
     game.adviceMove = null;
     game.lastMove = null;
+    game.animations = [];
+    game.ripples = [];
+    game.victoryAt = 0;
+    ui.statusCard?.classList.remove("victory");
     game.message = "Last move undone";
     game.subMessage = `${colorName(game.chess.turn())} to move`;
     pulseHaptic(18);
@@ -476,6 +504,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     if (game.chess.isCheckmate()) {
       const winner = game.chess.turn() === "b" ? "White" : "Black";
       game.resultText = `${winner} checkmates`;
+      celebrateWin();
     } else if (game.chess.isDraw()) {
       game.resultText = "Draw — flawless facets";
     } else {
@@ -571,6 +600,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     if (game.loaded) {
       drawBoard(now);
       drawParticles(now);
+      drawRipples(now);
     }
   }
 
@@ -604,19 +634,28 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
 
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,.82)";
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 24 + 6 * Math.sin(now / 900);
     ctx.shadowOffsetY = 10;
     ctx.fillStyle = "rgba(3, 9, 13, .44)";
     roundRect(ctx, boardX - 11, boardY - 11, boardSize + 22, boardSize + 22, 5);
     ctx.fill();
     ctx.restore();
 
-    const frameGradient = ctx.createLinearGradient(boardX, boardY, boardX + boardSize, boardY + boardSize);
-    frameGradient.addColorStop(0, "#fff2af");
-    frameGradient.addColorStop(0.18, "#8f6420");
-    frameGradient.addColorStop(0.5, "#ffd977");
-    frameGradient.addColorStop(0.78, "#6e4d18");
-    frameGradient.addColorStop(1, "#fff5c8");
+    const sheen = now / 5200;
+    const frameCx = boardX + boardSize / 2;
+    const frameCy = boardY + boardSize / 2;
+    const frameRadius = boardSize * 0.72;
+    const frameGradient = ctx.createLinearGradient(
+      frameCx - Math.cos(sheen) * frameRadius,
+      frameCy - Math.sin(sheen) * frameRadius,
+      frameCx + Math.cos(sheen) * frameRadius,
+      frameCy + Math.sin(sheen) * frameRadius,
+    );
+    frameGradient.addColorStop(0, "#ffffff");
+    frameGradient.addColorStop(0.18, "#8a94a6");
+    frameGradient.addColorStop(0.5, "#e9f0fb");
+    frameGradient.addColorStop(0.78, "#5f6b7d");
+    frameGradient.addColorStop(1, "#f7fbff");
     ctx.fillStyle = frameGradient;
     ctx.fillRect(boardX - 5, boardY - 5, boardSize + 10, boardSize + 10);
     ctx.fillStyle = "#10151d";
@@ -625,8 +664,9 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     drawSquares(now);
     drawHighlights(now);
     drawPieces(now);
-    drawCoordinates();
+    drawCoordinates(now);
     drawBoardSparkles(now);
+    drawAmbientTwinkles(now);
   }
 
   function drawSquares(now) {
@@ -639,10 +679,19 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
         const img = isLight ? game.images.opal : game.images.lapis;
         const x = boardX + col * cell;
         const y = boardY + row * cell;
+        const wave = game.startedAt ? easeOutCubic(clamp((now - game.startedAt - (row + col) * 42) / 460, 0, 1)) : 1;
+        ctx.save();
+        ctx.globalAlpha = wave;
         drawTextureSquare(img, x, y, cell, row, col);
-        ctx.strokeStyle = "rgba(234, 199, 106, .5)";
+        ctx.strokeStyle = `rgba(214, 228, 248, ${0.5 * wave})`;
         ctx.lineWidth = Math.max(1, cell * 0.018);
         ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+        if (wave > 0 && wave < 1) {
+          ctx.globalAlpha = Math.sin(wave * Math.PI) * 0.5;
+          ctx.fillStyle = "#eaf3ff";
+          ctx.fillRect(x, y, cell, cell);
+        }
+        ctx.restore();
       }
     }
   }
@@ -657,68 +706,129 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
   function drawHighlights(now) {
     const { cell } = game.layout;
     if (game.lastMove) {
-      const alpha = 0.23 + Math.sin((now - game.lastMove.at) / 260) * 0.05;
-      [game.lastMove.from, game.lastMove.to].forEach((square) => fillSquare(square, `rgba(255, 222, 123, ${alpha})`));
+      const settle = easeOutCubic(clamp((now - game.lastMove.at) / 320, 0, 1));
+      const breathe = 0.82 + 0.18 * Math.sin(now / 460);
+      [game.lastMove.from, game.lastMove.to].forEach((square) => fillSquare(square, `rgba(148, 202, 255, ${0.26 * settle * breathe})`));
     }
 
-    if (game.selected) drawEffect("select_halo", game.selected, cell * 1.12, 0.88 * config.effectIntensity);
-    for (const move of game.legalMoves) {
-      const targetPiece = game.chess.get(move.to);
-      drawEffect(targetPiece ? "capture_burst" : "legal_glint", move.to, targetPiece ? cell * 0.95 : cell * 0.76, (targetPiece ? 0.72 : 0.58) * config.effectIntensity);
+    if (game.selected) {
+      const appear = easeOutCubic(clamp((now - game.selectedAt) / 180, 0, 1));
+      const haloPulse = 1 + 0.035 * Math.sin(now / 300);
+      drawEffect("select_halo", game.selected, cell * 1.12 * haloPulse, (0.72 + 0.13 * Math.sin(now / 300)) * appear * config.effectIntensity);
+      game.legalMoves.forEach((move, index) => {
+        const targetPiece = game.chess.get(move.to);
+        const pop = easeOutCubic(clamp((now - game.selectedAt - index * 26) / 220, 0, 1));
+        const twinkle = 0.85 + 0.15 * Math.sin(now / 260 + index * 1.7);
+        drawEffect(targetPiece ? "capture_burst" : "legal_glint", move.to, (targetPiece ? cell * 0.95 : cell * 0.74) * (0.7 + 0.3 * pop), (targetPiece ? 0.66 : 0.52) * pop * twinkle * config.effectIntensity);
+      });
     }
     if (game.adviceMove) {
-      fillSquare(game.adviceMove.from, "rgba(105, 232, 255, .16)");
-      fillSquare(game.adviceMove.to, "rgba(105, 232, 255, .27)");
-      drawAdviceArrow(game.adviceMove, now);
+      const appear = easeOutCubic(clamp((now - game.adviceAt) / 240, 0, 1));
+      const advicePulse = 0.78 + 0.22 * Math.sin(now / 300);
+      fillSquare(game.adviceMove.from, `rgba(158, 16, 38, ${0.16 * appear * advicePulse})`);
+      fillSquare(game.adviceMove.to, `rgba(158, 16, 38, ${0.27 * appear * advicePulse})`);
+      drawAdviceArrow(game.adviceMove, appear, now);
     }
     if (game.chess.inCheck()) {
       const kingSquare = findKing(game.chess.turn());
-      if (kingSquare) drawEffect("check_aura", kingSquare, cell * 1.18, 0.9 * config.effectIntensity);
+      if (kingSquare) drawEffect("check_aura", kingSquare, cell * (1.14 + 0.05 * Math.sin(now / 230)), (0.72 + 0.2 * Math.sin(now / 230)) * config.effectIntensity);
     }
   }
 
-  function drawAdviceArrow(move, now) {
+  function drawAdviceArrow(move, appear, now) {
     const from = squareCenter(move.from);
     const to = squareCenter(move.to);
     const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const pulse = 0.72 + Math.sin(now / 260) * 0.18;
     const startX = from.x + Math.cos(angle) * game.layout.cell * 0.22;
     const startY = from.y + Math.sin(angle) * game.layout.cell * 0.22;
     const endX = to.x - Math.cos(angle) * game.layout.cell * 0.24;
     const endY = to.y - Math.sin(angle) * game.layout.cell * 0.24;
+    const pulse = 0.82 + 0.18 * Math.sin(now / 240);
     ctx.save();
-    ctx.globalAlpha = pulse;
-    ctx.strokeStyle = "#70f7ff";
-    ctx.fillStyle = "#70f7ff";
-    ctx.shadowColor = "rgba(98, 239, 255, .95)";
-    ctx.shadowBlur = game.layout.cell * 0.18;
-    ctx.lineWidth = Math.max(4, game.layout.cell * 0.08);
+    ctx.globalAlpha = 0.88 * appear * pulse;
+    ctx.strokeStyle = "#8f0a1e";
+    ctx.fillStyle = "#8f0a1e";
+    ctx.shadowColor = "rgba(186, 12, 38, .95)";
+    ctx.shadowBlur = game.layout.cell * (0.16 + 0.06 * Math.sin(now / 240));
+    ctx.lineWidth = Math.max(4, game.layout.cell * 0.085);
     ctx.lineCap = "round";
+    const dash = Math.max(8, game.layout.cell * 0.24);
+    ctx.setLineDash([dash, dash * 0.55]);
+    ctx.lineDashOffset = -((now / 22) % (dash * 1.55));
     ctx.beginPath();
     ctx.moveTo(startX, startY);
     ctx.lineTo(endX, endY);
     ctx.stroke();
-    const head = game.layout.cell * 0.22;
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.55 * appear * pulse;
+    ctx.strokeStyle = "#e2314f";
+    ctx.lineWidth = Math.max(2, game.layout.cell * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.globalAlpha = 0.9 * appear * pulse;
+    ctx.fillStyle = "#8f0a1e";
+    const head = game.layout.cell * (0.22 + 0.02 * Math.sin(now / 240));
     ctx.beginPath();
     ctx.moveTo(to.x, to.y);
     ctx.lineTo(to.x - Math.cos(angle - 0.62) * head, to.y - Math.sin(angle - 0.62) * head);
     ctx.lineTo(to.x - Math.cos(angle + 0.62) * head, to.y - Math.sin(angle + 0.62) * head);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = "#e2314f";
+    ctx.lineWidth = Math.max(1.5, game.layout.cell * 0.02);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAmbientTwinkles(now) {
+    if (!game.started) return;
+    const { boardX, boardY, cell } = game.layout;
+    if (!cell) return;
+    ctx.save();
+    for (let k = 0; k < 10; k += 1) {
+      const period = 1300 + k * 217;
+      const cycle = Math.floor(now / period + k * 0.5);
+      const p = (now / period + k * 0.5) % 1;
+      const s1 = Math.sin(cycle * 12.9898 + k * 78.233) * 43758.5453;
+      const rand = s1 - Math.floor(s1);
+      const s2 = Math.sin(cycle * 39.346 + k * 11.135) * 24634.6345;
+      const rand2 = s2 - Math.floor(s2);
+      const alpha = Math.sin(p * Math.PI) ** 2 * 0.5;
+      if (alpha < 0.04) continue;
+      const x = boardX + cell * 8 * ((rand * 13.37) % 1);
+      const y = boardY + cell * 8 * ((rand2 * 7.91) % 1);
+      const r = cell * (0.03 + 0.05 * rand2);
+      ctx.globalAlpha = alpha * config.effectIntensity;
+      ctx.strokeStyle = "#f2f8ff";
+      ctx.lineWidth = Math.max(1, cell * 0.014);
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x + r, y);
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x, y + r);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
   function drawPieces(now) {
+    const hidden = new Set();
+    for (const anim of game.animations) {
+      hidden.add(anim.kind === "slide" ? anim.to : anim.square);
+    }
     const board = game.chess.board();
     for (let rankRow = 0; rankRow < 8; rankRow += 1) {
       for (let file = 0; file < 8; file += 1) {
         const piece = board[rankRow][file];
         if (!piece) continue;
         const square = `${"abcdefgh"[file]}${8 - rankRow}`;
-        if (game.drag?.from === square) continue;
+        if (game.drag?.from === square || hidden.has(square)) continue;
         drawPiece(piece, square, now, 1);
       }
     }
+    drawMoveAnimations(now);
     if (game.drag) {
       const piece = game.chess.get(game.drag.from);
       if (piece) drawPieceAt(piece, game.drag.x, game.drag.y, game.layout.cell, now, 0.92);
@@ -726,9 +836,18 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
   }
 
   function drawPiece(piece, square, now, alpha) {
+    // Pieces rest perfectly still and level on their squares.
     const { x, y } = squareCenter(square);
-    const bob = game.started ? 0 : Math.sin(now / 520 + x * 0.02) * game.layout.cell * 0.025;
-    drawPieceAt(piece, x, y + bob, game.layout.cell, now, alpha);
+    let appear = 1;
+    if (game.startedAt) {
+      const delay = 420 + (fileIndex(square[0]) + Number(square[1])) * 36;
+      appear = easeOutCubic(clamp((now - game.startedAt - delay) / 400, 0, 1));
+    }
+    if (appear <= 0) return;
+    if (appear < 1) {
+      drawEffect("legal_glint", square, game.layout.cell * (1.05 - 0.35 * appear), 0.55 * (1 - appear) * config.effectIntensity);
+    }
+    drawPieceAt(piece, x, y, game.layout.cell * (0.55 + 0.45 * appear), now, alpha * appear);
   }
 
   function drawPieceAt(piece, centerX, centerY, cell, now, alpha) {
@@ -740,15 +859,16 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     ctx.globalAlpha = alpha;
     ctx.shadowColor = piece.color === "w" ? "rgba(245, 255, 255, .5)" : "rgba(97, 194, 255, .45)";
     ctx.shadowBlur = cell * 0.08;
-    drawFrameCentered(ctx, img, frame, centerX, centerY + cell * 0.02, cell * 0.86);
+    drawFrameCentered(ctx, img, frame, centerX, centerY + cell * 0.02, cell * 0.76);
     ctx.restore();
   }
 
-  function drawCoordinates() {
+  function drawCoordinates(now) {
     const { boardX, boardY, boardSize, cell } = game.layout;
     ctx.save();
-    ctx.fillStyle = "#ffd977";
-    ctx.globalAlpha = 0.9;
+    const coordAppear = game.startedAt ? easeOutCubic(clamp((now - game.startedAt - 880) / 520, 0, 1)) : 1;
+    ctx.fillStyle = "#dce8fa";
+    ctx.globalAlpha = 0.9 * coordAppear;
     ctx.font = `700 ${clamp(cell * 0.2, 9, 15)}px ui-sans-serif, system-ui`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -771,9 +891,9 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
       [boardX + boardSize + cell * 0.04, boardY + boardSize * 0.98],
     ];
     ctx.save();
-    ctx.strokeStyle = "rgba(255, 246, 198, .82)";
+    ctx.strokeStyle = "rgba(236, 246, 255, .85)";
     ctx.lineWidth = 1.1;
-    ctx.shadowColor = "rgba(255, 244, 199, .8)";
+    ctx.shadowColor = "rgba(214, 236, 255, .8)";
     ctx.shadowBlur = 8;
     for (const [x, y] of points) {
       const s = cell * (0.08 + Math.sin(now / 700 + x) * 0.015);
@@ -790,6 +910,7 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
   function drawParticles(now) {
     game.particles = game.particles.filter((particle) => now - particle.at < particle.life);
     for (const particle of game.particles) {
+      if (now < particle.at) continue;
       const t = (now - particle.at) / particle.life;
       const x = particle.x + particle.vx * t;
       const y = particle.y + particle.vy * t + t * t * 16;
@@ -802,20 +923,123 @@ export function createGame({ mount, sdk, ready, tweaks, assets }) {
     ctx.globalAlpha = 1;
   }
 
-  function burstAt(square, color) {
+  function queueMoveAnimations(move) {
+    const now = performance.now();
+    const from = squareCenter(move.from);
+    const to = squareCenter(move.to);
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const duration = clamp(150 + (distance / Math.max(1, game.layout.cell)) * 40, 170, 320);
+    game.animations.push({
+      kind: "slide",
+      piece: { type: move.promotion || move.piece, color: move.color },
+      from: move.from,
+      to: move.to,
+      start: now,
+      duration,
+    });
+    if (move.captured) {
+      const capturedSquare = move.flags.includes("e") ? `${move.to[0]}${move.from[1]}` : move.to;
+      game.animations.push({
+        kind: "fade",
+        piece: { type: move.captured, color: move.color === "w" ? "b" : "w" },
+        square: capturedSquare,
+        start: now,
+        duration: 190,
+      });
+      rippleAt(move.to, "196, 226, 255");
+      softBurstAt(move.to, move.color === "w" ? "#f4f9ff" : "#9fe6ff");
+    }
+    if (move.flags.includes("k") || move.flags.includes("q")) {
+      const rank = move.from[1];
+      const rookFrom = move.flags.includes("k") ? `h${rank}` : `a${rank}`;
+      const rookTo = move.flags.includes("k") ? `f${rank}` : `d${rank}`;
+      game.animations.push({
+        kind: "slide",
+        piece: { type: "r", color: move.color },
+        from: rookFrom,
+        to: rookTo,
+        start: now + 70,
+        duration: 250,
+      });
+    }
+    if (move.san.includes("+")) {
+      const kingSquare = findKing(game.chess.turn());
+      if (kingSquare) rippleAt(kingSquare, "255, 123, 138");
+    }
+  }
+
+  function drawMoveAnimations(now) {
+    if (game.animations.length === 0) return;
+    game.animations = game.animations.filter((anim) => now - anim.start < anim.duration);
+    for (const anim of game.animations) {
+      const t = clamp((now - anim.start) / anim.duration, 0, 1);
+      if (anim.kind === "fade") {
+        const center = squareCenter(anim.square);
+        drawPieceAt(anim.piece, center.x, center.y, game.layout.cell, now, 1 - easeOutCubic(t));
+        continue;
+      }
+      const from = squareCenter(anim.from);
+      const to = squareCenter(anim.to);
+      const eased = easeInOutCubic(t);
+      drawPieceAt(anim.piece, from.x + (to.x - from.x) * eased, from.y + (to.y - from.y) * eased, game.layout.cell, now, 1);
+    }
+  }
+
+  function rippleAt(square, rgb) {
     const center = squareCenter(square);
-    for (let i = 0; i < 18; i += 1) {
-      const angle = (Math.PI * 2 * i) / 18;
-      const speed = game.layout.cell * (0.35 + Math.random() * 0.38);
+    game.ripples.push({ x: center.x, y: center.y, start: performance.now(), duration: 520, rgb });
+  }
+
+  function drawRipples(now) {
+    if (game.ripples.length === 0) return;
+    game.ripples = game.ripples.filter((ripple) => now - ripple.start < ripple.duration);
+    const { cell } = game.layout;
+    for (const ripple of game.ripples) {
+      const t = easeOutCubic(clamp((now - ripple.start) / ripple.duration, 0, 1));
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = `rgba(${ripple.rgb}, ${(1 - t) * 0.5 * config.effectIntensity})`;
+      ctx.lineWidth = Math.max(1.5, cell * 0.05 * (1 - t * 0.6));
+      ctx.beginPath();
+      ctx.arc(ripple.x, ripple.y, cell * (0.28 + t * 0.85), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function softBurstAt(square, color) {
+    const center = squareCenter(square);
+    for (let i = 0; i < 10; i += 1) {
+      const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+      const speed = game.layout.cell * (0.22 + Math.random() * 0.24);
       game.particles.push({
         x: center.x,
         y: center.y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         at: performance.now(),
-        life: 520 + Math.random() * 260,
-        size: 1.8 + Math.random() * 2.8,
+        life: 380 + Math.random() * 180,
+        size: 1.4 + Math.random() * 1.8,
         color,
+      });
+    }
+  }
+
+  function celebrateWin() {
+    if (game.victoryAt) return;
+    game.victoryAt = performance.now();
+    ui.statusCard?.classList.add("victory");
+    const { boardX, boardY, boardSize } = game.layout;
+    for (let i = 0; i < 26; i += 1) {
+      game.particles.push({
+        x: boardX + Math.random() * boardSize,
+        y: boardY + boardSize * (0.7 + Math.random() * 0.28),
+        vx: (Math.random() - 0.5) * boardSize * 0.05,
+        vy: -boardSize * (0.1 + Math.random() * 0.13),
+        at: performance.now() + Math.random() * 900,
+        life: 1500 + Math.random() * 900,
+        size: 1.5 + Math.random() * 2.1,
+        color: i % 2 ? "#eaf4ff" : "#9be9ff",
       });
     }
   }
@@ -1049,6 +1273,14 @@ function clamp(value, min, max) {
 
 function clampNumber(value, fallback, min, max) {
   return clamp(Number.isFinite(Number(value)) ? Number(value) : fallback, min, max);
+}
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
 function fileIndex(file) {
